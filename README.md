@@ -1,20 +1,16 @@
 # Student Result and Transcript System
 
-A FastAPI and PostgreSQL application for managing users, departments, professors, students, subjects, teaching assignments, enrollments, evaluation components, and marks. It includes a plain HTML/CSS/JavaScript interface served by FastAPI, REST API documentation, role-based authentication, and PostgreSQL row-level security.
+A web application for managing university academic results from course setup through transcript generation. It combines a FastAPI backend, PostgreSQL database, and a lightweight browser interface.
 
-## Current scope
+The system supports three roles:
 
-Member 1 delivers:
+- **Administrators** manage users, departments, subjects, assignments, grade scales, and result publication.
+- **Professors** manage their teaching assignments, enrollments, evaluation components, and marks.
+- **Students** view their profile, enrolled subjects, published marks, transcripts, CGPA/SGPA, backlogs, and revaluation status.
 
-- JWT login and role-aware access for administrators, professors, and students
-- CRUD APIs for departments, professors, students, subjects, and user accounts
-- A browser UI at `/` and interactive API documentation at `/docs`
-- Admin forms for registering student and professor accounts from the Users page
-- PostgreSQL schema, access controls, row-level-security policies, indexes, and development sample data
+The database also enforces important rules—such as valid mark ranges, evaluation weightage, professor authorization, and locking published grades—so those rules are not dependent on the browser UI.
 
-Academic assignment and marks APIs are included under `/assignments`, with database triggers enforcing component weightage, marks consistency, professor authorization, and published-grade locking. Member 3 adds result calculation, transcripts, grade scales, CGPA/SGPA, publishing, backlogs, and revaluation under `/results`.
-
-## Quick start with Docker
+## Run the complete application with Docker
 
 Prerequisites: Docker Desktop (or Docker Engine with Compose).
 
@@ -23,9 +19,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Then open [http://localhost:8000](http://localhost:8000), or visit [http://localhost:8000/docs](http://localhost:8000/docs) for the API. The Docker database is initialized automatically on its first start.
+Then open [http://localhost:8000](http://localhost:8000) for the portal, or [http://localhost:8000/docs](http://localhost:8000/docs) for interactive API documentation. On its first start, Docker creates the PostgreSQL database and runs all migrations and development seed data automatically.
 
-The development administrator is `admin` with password `admin123`. Change the values in `.env` before using this outside a local development machine. The committed Docker seed is deliberately development-only.
+The development administrator is `admin` with password `admin123`. This account and the seeded database password are for local development only; change them before using the application anywhere else.
 
 To stop the stack:
 
@@ -40,7 +36,7 @@ docker compose down -v
 docker compose up --build
 ```
 
-## Local development
+## Run the API locally
 
 Prerequisites: Python 3.14, [uv](https://docs.astral.sh/uv/), and PostgreSQL 17 (or Docker for PostgreSQL).
 
@@ -54,13 +50,23 @@ cp .env.example .env
 uv sync
 ```
 
-If you use the Docker database, the local backend `.env` example already points to it. Replace its JWT secret with the same value used by Compose, then start the API:
+If you use the Docker database, the backend `.env.example` already points to it. Copy that file to `.env`, use the same JWT secret as the root `.env`, and start the API:
 
 ```bash
 uv run uvicorn app.main:app --reload
 ```
 
 The API listens at `http://127.0.0.1:8000`.
+
+## Typical workflow
+
+1. Sign in at `/` as an administrator, professor, or student.
+2. An administrator creates the academic structure: departments, subjects, users, assignments, and grade scales.
+3. A professor enrolls students, defines evaluation components, and submits marks.
+4. An administrator reviews and publishes the results.
+5. Students view their published component marks, transcript, CGPA/SGPA, backlogs, and revaluation options.
+
+Results remain hidden from students until they are published. Published grades are protected by database rules, which prevents accidental changes after publication.
 
 ## Tests
 
@@ -101,18 +107,18 @@ Neither `.env` file is committed. Use the matching `.env.example` as a template.
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL container configuration |
 | `APP_DB_PASSWORD` | Password assigned to the limited `app_user` role |
 
-## API highlights
+## API overview
 
 - `POST /auth/login` obtains a bearer token.
 - `GET /users/me` returns the signed-in user.
-- `/departments`, `/students`, `/professors`, `/subjects`, and `/users` provide the Member 1 management endpoints.
-- `/assignments` provides teaching assignment, enrollment, evaluation component, and bulk marks endpoints.
-- `/results` provides transcripts, CGPA/SGPA, grade scales, result publishing, backlogs, and revaluation endpoints. Professors submit marks first; administrators can publish submitted results for student visibility.
+- `/departments`, `/students`, `/professors`, `/subjects`, and `/users` manage the core academic and user records.
+- `/assignments` manages teaching assignments, enrollments, evaluation components, and marks.
+- `/results` calculates transcripts and CGPA/SGPA, manages grade scales, publishes results, and handles backlogs and revaluation.
 - `GET /health` returns a simple health response.
 
-Send the token returned by login as `Authorization: Bearer <token>` for protected endpoints. Use `/docs` for the full request and response schemas.
+The browser portal includes Teaching Assignments, Enrollments, Marks, Grade Scale, Transcript, and Revaluation pages. Access to each page is based on the signed-in user's role.
 
-The browser portal includes Teaching Assignments, Enrollments, Marks, Grade Scale, Transcript, and Revaluation pages for the roles allowed to use each endpoint. Students can view component-level marks after results are published.
+For API calls, first send `POST /auth/login`, then include the returned token as `Authorization: Bearer <token>`. The `/docs` page shows every endpoint's required fields, permissions, and response format.
 
 ## Security note
 
